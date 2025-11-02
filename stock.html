@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Informasi Stok Bahan Ajar - SITTA</title>
+
+  <link rel="stylesheet" href="../style.css" />
+  <style>
+    header.page-hero {
+      background: linear-gradient(90deg,#2563eb,#60a5fa);
+      color: #fff;
+      padding: 22px 18px;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 80;
+    }
+
+    .btn-back {
+      position: absolute;
+      right: 18px;
+      top: 18px;
+      background:#ff6b6b;
+      color:#fff;
+      border:none;
+      padding:8px 12px;
+      border-radius:8px;
+      cursor:pointer;
+      font-weight:700;
+      text-decoration:none;
+      box-shadow:0 6px 18px rgba(0,0,0,0.12);
+      transition:all .15s ease;
+    }
+    .btn-back:hover { filter: brightness(0.95); transform: translateY(-1px); }
+
+    .container { max-width: 1100px; margin: 28px auto; padding: 0 18px; }
+
+    .table-wrap {
+      margin-top: 26px;
+      background: #fff;
+      padding: 14px;
+      border-radius: 12px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.06);
+    }
+    table.stok {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 900px;
+    }
+    table.stok thead th {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 10px;
+      text-align: left;
+      font-weight: 700;
+    }
+    table.stok td {
+      padding: 20px 12px;
+      border-bottom: 1px solid #f3f4f6;
+      vertical-align: middle;
+      color: var(--text-dark);
+    }
+    table.stok td.cover-cell img {
+      width: 74px;
+      border-radius: 6px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+    }
+    table.stok tr:hover td { background: #fbfdff; cursor: pointer; }
+
+    .card-form {
+      background:#fff;padding:16px;border-radius:10px;box-shadow:0 10px 22px rgba(0,0,0,0.06); margin-top:20px;
+    }
+    .card-form .row { display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+    .card-form input[type="text"], .card-form input[type="number"], .card-form select {
+      padding:10px;border:1px solid #e5e7eb;border-radius:8px;flex:1;
+    }
+    .card-form button { background:var(--primary);color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:700; }
+    .preview-img { width:90px; border-radius:8px; margin-left:8px; vertical-align:middle; }
+
+    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.5); display:none; align-items:center; justify-content:center; z-index:120; }
+    .modal { background:#fff; border-radius:10px; width:90%; max-width:800px; padding:20px; box-shadow:0 20px 50px rgba(0,0,0,0.3); display:flex; gap:16px; align-items:flex-start; }
+    .modal img { width:160px; height:auto; border-radius:8px; }
+    .modal .meta { flex:1; }
+    .modal .meta h3 { margin-top:0; margin-bottom:8px; }
+    .modal .meta p { margin:6px 0; color:var(--text-light); }
+
+    @media (max-width:900px){
+      table.stok { min-width:700px; }
+      .modal { flex-direction:column; align-items:center; text-align:center; }
+      .modal img { width:60%; }
+      .btn-back { top:12px; right:12px; padding:6px 10px; font-size:14px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="page-hero">
+    <h1>Informasi Stok Bahan Ajar</h1>
+    <a href="dashboard.html" class="btn-back">← Kembali</a>
+  </header>
+
+  <main class="container">
+    <section class="table-wrap" aria-labelledby="tabelTitle">
+      <h2 id="tabelTitle" style="margin:0 0 12px 0;">Daftar Stok</h2>
+      <div style="overflow:auto;">
+        <table class="stok" id="stokTable">
+          <thead>
+            <tr>
+              <th>Kode Lokasi</th>
+              <th>Kode Barang</th>
+              <th>Nama Barang</th>
+              <th>Jenis</th>
+              <th>Edisi</th>
+              <th>Stok</th>
+              <th>Cover</th>
+            </tr>
+          </thead>
+          <tbody id="stokBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card-form">
+      <h3>Tambahkan Item Baru</h3>
+      <form id="addForm">
+        <div class="row">
+          <input type="text" id="kodeLokasi" placeholder="Kode Lokasi (mis. 0JKT01)" required />
+          <input type="text" id="kodeBarang" placeholder="Kode Barang (mis. ASIP4301)" required />
+        </div>
+
+        <div class="row">
+          <input type="text" id="namaBarang" placeholder="Nama Barang" required />
+          <select id="jenisBarang" required>
+            <option value="">Pilih Jenis</option>
+            <option value="BMP">BMP</option>
+            <option value="LKS">LKS</option>
+            <option value="MOD">MOD</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <input type="number" id="edisi" placeholder="Edisi" min="1" />
+          <input type="number" id="stok" placeholder="Stok" min="0" />
+          <label style="display:flex;align-items:center; gap:8px;">
+            <input type="file" id="coverFile" accept="image/*" />
+            <img id="coverPreview" class="preview-img" src="" alt="Preview" style="display:none" />
+          </label>
+        </div>
+
+        <div style="display:flex; gap:12px; align-items:center;">
+          <button type="submit">Tambah Item</button>
+          <div id="addMsg" style="color:#065f46;font-weight:700;"></div>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <img id="modalCover" src="" alt="Cover Buku" />
+      <div class="meta">
+        <h3 id="modalTitle">Judul</h3>
+        <p id="modalKode"></p>
+        <p id="modalJenis"></p>
+        <p id="modalEdisi"></p>
+        <p id="modalStok"></p>
+        <div style="margin-top:12px;">
+          <button id="modalClose" style="background:#ef4444;color:#fff;padding:8px 12px;border:none;border-radius:8px;cursor:pointer;">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/data.js"></script>
+  <<script>
+(function(){
+  'use strict';
+
+  const STORAGE_KEY = 'sitta_bahan_added';
+  const stokBody = document.getElementById('stokBody');
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const modalCover = document.getElementById('modalCover');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalKode = document.getElementById('modalKode');
+  const modalJenis = document.getElementById('modalJenis');
+  const modalEdisi = document.getElementById('modalEdisi');
+  const modalStok = document.getElementById('modalStok');
+  const modalClose = document.getElementById('modalClose');
+
+  // input elements (must exist in DOM)
+  const addForm = document.getElementById('addForm');
+  const kodeLokasiInput = document.getElementById('kodeLokasi');
+  const kodeBarangInput = document.getElementById('kodeBarang');
+  const namaBarangInput = document.getElementById('namaBarang');
+  const jenisBarangInput = document.getElementById('jenisBarang');
+  const edisiInput = document.getElementById('edisi');
+  const stokInput = document.getElementById('stok');
+  const coverFile = document.getElementById('coverFile');
+  const coverPreview = document.getElementById('coverPreview');
+  const addMsg = document.getElementById('addMsg');
+
+  // guard: pastikan elemen ada
+  if(!addForm || !kodeLokasiInput || !kodeBarangInput || !namaBarangInput){
+    console.error('Form atau input tidak ditemukan. Cek ID elemen di HTML.');
+    if(!addForm) console.error('Missing element: addForm (id="addForm")');
+    if(!kodeLokasiInput) console.error('Missing element: kodeLokasi (id="kodeLokasi")');
+    if(!kodeBarangInput) console.error('Missing element: kodeBarang (id="kodeBarang")');
+    if(!namaBarangInput) console.error('Missing element: namaBarang (id="namaBarang")');
+    // stop execution to avoid runtime errors
+    return;
+  }
+
+  function safeParseJSON(str, fallback){
+    try {
+      return JSON.parse(str);
+    } catch(e){
+      console.warn('safeParseJSON: invalid JSON, returning fallback', e);
+      return fallback;
+    }
+  }
+
+  function loadData(){
+    const base = Array.isArray(window.dataBahanAjar) ? window.dataBahanAjar.slice() : [];
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return base;
+    const custom = safeParseJSON(raw, []);
+    // ensure custom is an array and each item is an object -> sanitize
+    if(!Array.isArray(custom)) return base;
+    const sanitized = custom.filter(it => it && typeof it === 'object');
+    return base.concat(sanitized);
+  }
+
+  function resolveCoverPath(cover){
+    if(!cover) return '';
+    if(typeof cover !== 'string') return '';
+    if(cover.startsWith('data:')) return cover;
+    return cover.startsWith('/') ? cover : '/images/' + cover;
+  }
+
+  function renderTable(){
+    try {
+      const list = loadData();
+      stokBody.innerHTML = '';
+      list.forEach(it => {
+        // handle missing fields gracefully
+        const kodeLokasi = it.kodeLokasi || '';
+        const kodeBarang = it.kodeBarang || '';
+        const namaBarang = it.namaBarang || '';
+        const jenis = it.jenisBarang || '';
+        const edisi = it.edisi || '';
+        const stokVal = (typeof it.stok === 'number') ? it.stok : (it.stok || '');
+        const cover = resolveCoverPath(it.cover || '');
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${kodeLokasi}</td>
+          <td>${kodeBarang}</td>
+          <td>${namaBarang}</td>
+          <td>${jenis}</td>
+          <td>${edisi}</td>
+          <td>${stokVal}</td>
+          <td class="cover-cell"><img src="${cover}" alt="cover" onerror="this.src='https://via.placeholder.com/90x120?text=No+Cover'"></td>
+        `;
+        tr.addEventListener('click', () => showDetail(it));
+        stokBody.appendChild(tr);
+      });
+    } catch(err){
+      console.error('renderTable error', err);
+      stokBody.innerHTML = '<tr><td colspan="7" style="color:#9f1239;padding:18px;">Terjadi kesalahan saat menampilkan data. Cek console.</td></tr>';
+    }
+  }
+
+  function showDetail(item){
+    modalCover.src = resolveCoverPath(item.cover || '');
+    modalTitle.textContent = item.namaBarang || '-';
+    modalKode.textContent = 'Kode: ' + (item.kodeLokasi || '-') + ' / ' + (item.kodeBarang || '-');
+    modalJenis.textContent = 'Jenis: ' + (item.jenisBarang || '-');
+    modalEdisi.textContent = 'Edisi: ' + (item.edisi || '-');
+    modalStok.textContent = 'Stok: ' + (item.stok ?? '-');
+    modalBackdrop.style.display = 'flex';
+  }
+
+  modalClose && modalClose.addEventListener('click', ()=> modalBackdrop.style.display='none');
+  modalBackdrop && modalBackdrop.addEventListener('click', e=>{ if(e.target===modalBackdrop) modalBackdrop.style.display='none'; });
+
+  // preview cover
+  coverFile && coverFile.addEventListener('change', function(){
+    const f = this.files && this.files[0];
+    if(!f){ coverPreview.style.display='none'; coverPreview.src=''; return; }
+    const r = new FileReader();
+    r.onload = ev => { coverPreview.src = ev.target.result; coverPreview.style.display='inline-block'; };
+    r.readAsDataURL(f);
+  });
+
+  // submit handler (defensive)
+  addForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    try {
+      const kodeLokasi = (kodeLokasiInput.value || '').trim();
+      const kodeBarang = (kodeBarangInput.value || '').trim();
+      const namaBarang = (namaBarangInput.value || '').trim();
+      const jenisBarang = (jenisBarangInput.value || '').trim();
+      const edisi = (edisiInput && edisiInput.value) ? edisiInput.value : '';
+      const stokRaw = (stokInput && stokInput.value) ? stokInput.value : '';
+      const stok = stokRaw === '' ? 0 : Number(stokRaw);
+      const f = coverFile && coverFile.files && coverFile.files[0];
+
+      if(!kodeLokasi || !kodeBarang || !namaBarang){
+        addMsg.style.color = '#92400e';
+        addMsg.textContent = 'Isi kode & nama minimal.';
+        return;
+      }
+
+      const saveItemToStorage = (coverData) => {
+        const newItem = { kodeLokasi, kodeBarang, namaBarang, jenisBarang, edisi, stok, cover: coverData || '' };
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const arr = safeParseJSON(raw, []);
+        if(!Array.isArray(arr)) arr.length = 0;
+        arr.unshift(newItem);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+        addMsg.style.color = '#065f46';
+        addMsg.textContent = 'Item ditambahkan!';
+        addForm.reset();
+        coverPreview.style.display = 'none';
+        renderTable();
+      };
+
+      if(f){
+        const r = new FileReader();
+        r.onload = ev => saveItemToStorage(ev.target.result);
+        r.onerror = err => {
+          console.error('FileReader error', err);
+          saveItemToStorage('');
+        };
+        r.readAsDataURL(f);
+      } else {
+        saveItemToStorage('');
+      }
+    } catch(err){
+      console.error('submit handler error', err);
+      addMsg.style.color = '#9f1239';
+      addMsg.textContent = 'Terjadi kesalahan saat menyimpan. Lihat console.';
+    }
+  });
+
+  // initial render
+  renderTable();
+
+})(); 
+</script>
+</body>
+</html>

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard - SITTA</title>
+
+  <!-- style utama (root berada di project root) -->
+  <link rel="stylesheet" href="../style.css" />
+
+  <!-- sedikit CSS tambahan khusus navbar (bisa juga dimasukin ke style.css) -->
+  <style>
+    /* NAVBAR */
+    .topbar {
+      background: #4311f5;
+      color: #fff;
+      padding: 8px 18px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .brand {
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      margin-right: 8px;
+      color: #fff;
+    }
+
+    nav.mainnav {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-left: 12px;
+    }
+
+    nav.mainnav a,
+    nav.mainnav button.nav-btn {
+      color: #fff;
+      text-decoration: none;
+      padding: 12px 18px;
+      display: inline-block;
+      font-weight: 600;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+    }
+
+    nav.mainnav a:hover,
+    nav.mainnav button.nav-btn:hover { background: rgba(255,255,255,0.04); }
+
+    /* dropdown */
+    .dropdown {
+      position: relative;
+    }
+
+    .dropdown .menu {
+      position: absolute;
+      left: 0;
+      top: calc(100% + 6px);
+      background: #fff;
+      color: #111;
+      min-width: 260px;
+      border-radius: 6px;
+      box-shadow: 0 18px 30px rgba(0,0,0,0.12);
+      display: none;
+      padding: 6px 0;
+      overflow: hidden;
+      z-index: 80;
+    }
+
+    .dropdown .menu a {
+      display: block;
+      padding: 14px 18px;
+      color: #111;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .dropdown .menu a:hover { background: #f3f4f6; }
+
+    /* show on hover & focus (accessible) */
+    .dropdown:focus-within .menu,
+    .dropdown:hover .menu { display: block; }
+
+    /* right area */
+    .top-actions {
+      margin-left: auto;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .top-actions .user-welcome {
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .btn-logout {
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .btn-logout:hover { filter: brightness(0.95); }
+
+    /* page layout */
+    .container {
+      max-width: 1100px;
+      margin: 28px auto 80px;
+      padding: 0 18px;
+    }
+
+    h1.page-title { font-size: 28px; margin-bottom: 14px; color: var(--text-dark); }
+
+    .subtitle { font-size: 18px; color: var(--text-light); margin-bottom: 18px; }
+
+    /* navigation boxes (shortcut) */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+      margin-top: 18px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform .12s ease, box-shadow .12s ease;
+    }
+    .card:hover { transform: translateY(-6px); box-shadow: 0 14px 36px rgba(0,0,0,0.10); }
+    .card .label { font-weight: 700; color: var(--text-dark); }
+    .card .desc { color: var(--text-light); font-size: 14px; }
+
+    @media (max-width: 640px){
+      nav.mainnav a, nav.mainnav button.nav-btn { padding: 10px 12px; font-size: 14px; }
+      .brand { display: none; }
+      .container { padding: 0 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOPBAR / NAV -->
+  <header class="topbar" role="banner">
+    <div class="brand">SITTA</div>
+
+    <nav class="mainnav" role="navigation" aria-label="Menu Utama">
+      <a href="stock.html">Informasi Stok Bahan Ajar</a>
+      <a href="tracking.html">Tracking Pengiriman</a>
+
+      <div class="dropdown" tabindex="0" aria-haspopup="true" aria-expanded="false">
+        <button class="nav-btn" aria-controls="laporan-menu">Laporan ▾</button>
+        <div class="menu" id="laporan-menu" role="menu" aria-label="Laporan">
+          <a href="laporan_monitoring.html" role="menuitem">Monitoring Progress DO Bahan Ajar</a>
+          <a href="laporan_rekap.html" role="menuitem">Rekap Bahan Ajar</a>
+        </div>
+      </div>
+
+      <a href="histori.html">Histori Transaksi Bahan Ajar</a>
+    </nav>
+
+    <div class="top-actions">
+      <div class="user-welcome" id="userWelcome">Halo</div>
+      <button class="btn-logout" id="btnLogout">Logout</button>
+    </div>
+  </header>
+
+  <!-- main content -->
+  <main class="container" role="main">
+    <h1 class="page-title">Dashboard Aplikasi SITTA</h1>
+    <div class="subtitle" id="greetingLine">Selamat pagi</div>
+
+    <!-- quick navigation cards -->
+    <div class="grid" aria-hidden="false">
+      <a class="card" href="informasi.html" title="Informasi Bahan Ajar">
+        <div>
+          <div class="label">Informasi Bahan Ajar</div>
+          <div class="desc">Tampilkan daftar & detail bahan ajar</div>
+        </div>
+        <div>📚</div>
+      </a>
+
+      <a class="card" href="tracking.html" title="Tracking Pengiriman">
+        <div>
+          <div class="label">Tracking Pengiriman</div>
+          <div class="desc">Lacak status DO berdasarkan nomor</div>
+        </div>
+        <div>🚚</div>
+      </a>
+
+      <a class="card" href="laporan_monitoring.html" title="Monitoring DO">
+        <div>
+          <div class="label">Monitoring Progress DO</div>
+          <div class="desc">Pantau status pengiriman DO</div>
+        </div>
+        <div>📈</div>
+      </a>
+
+      <a class="card" href="laporan_rekap.html" title="Rekap Bahan Ajar">
+        <div>
+          <div class="label">Rekap Bahan Ajar</div>
+          <div class="desc">Laporan rekap bahan ajar</div>
+        </div>
+        <div>🗂️</div>
+      </a>
+    </div>
+
+    <!-- optional: quick stats or recent activity -->
+    <section style="margin-top:26px;">
+      <h2 style="font-size:18px; margin-bottom:12px;">Ringkasan</h2>
+      <p id="summaryText">Memuat data...</p>
+    </section>
+  </main>
+
+  <!-- SCRIPT: cek session, isi nama user, handle logout -->
+  <script>
+    (function(){
+      // ambil session sederhana
+      const session = (() => {
+        try { return JSON.parse(localStorage.getItem('sitta_loggedin') || 'null'); }
+        catch(e){ return null; }
+      })();
+
+      // jika belum login -> redirect ke login
+      if(!session || !session.email){
+        // jangan lupa: path relatif dari dashboard.html ke index.html
+        window.location.href = 'index.html';
+      }
+
+      // tampilkan nama di header
+      const userWelcome = document.getElementById('userWelcome');
+      const greetingLine = document.getElementById('greetingLine');
+      if(session){
+        userWelcome.textContent = session.name ? session.name : session.email;
+        // simple waktu-based greeting
+        const h = new Date().getHours();
+        const greet = h < 11 ? 'Selamat pagi' : (h < 15 ? 'Selamat siang' : (h < 18 ? 'Selamat sore' : 'Selamat malam'));
+        greetingLine.textContent = greet + ', ' + (session.name || session.email);
+      }
+
+      // contoh ringkasan singkat: jumlah bahan ajar (kalau dataBahanAjar ada)
+      const summaryText = document.getElementById('summaryText');
+      let summary = '';
+      if(window.dataBahanAjar && Array.isArray(window.dataBahanAjar)){
+        summary += 'Total tipe bahan ajar: ' + window.dataBahanAjar.length + '. ';
+      }
+      if(window.dataTracking){
+        summary += 'Data tracking tersedia untuk ' + Object.keys(window.dataTracking).length + ' DO.';
+      }
+      summaryText.textContent = summary || 'Belum ada data ringkasan.';
+
+      // logout
+      document.getElementById('btnLogout').addEventListener('click', function(){
+        localStorage.removeItem('sitta_loggedin');
+        // redirect to login
+        window.location.href = 'index.html';
+      });
+
+    })();
+  </script>
+</body>
+</html>

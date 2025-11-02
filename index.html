@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SITTA BAHAN AJAR</title>
+
+  <!-- external css -->
+  <link rel="stylesheet" href="../style.css" />
+
+  <!-- font awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" />
+</head>
+
+<body>
+
+  <!-- Welcome-->
+  <div class="welcome">Halo, Selamat Datang di <br><span style="color:#2563eb;">SITTA BAHAN AJAR</span></div>
+
+  <div class="wrapper" role="main" aria-labelledby="loginTitle">
+    <div class="title"><span id="loginTitle">Halaman Login</span></div>
+
+    <form id="loginForm" autocomplete="on" novalidate>
+      <div class="row">
+        <i class="fas fa-user" aria-hidden="true"></i>
+        <input id="loginEmail" type="text" placeholder="Email Mahasiswa" required aria-label="Email atau No. HP" />
+      </div>
+
+      <div class="row">
+        <i class="fas fa-lock" aria-hidden="true"></i>
+        <input id="loginPass" type="password" placeholder="Password" required aria-label="Password" />
+      </div>
+
+      <div class="pass"><a href="forgot.html">Lupa Password?</a></div>
+
+      <div class="row button">
+        <input type="submit" value="Login" aria-label="Login" />
+      </div>
+
+      <!-- message area -->
+      <div id="loginMsg" role="status" aria-live="polite"></div>
+
+      <div class="signup-link">
+        Belum punya akun? <a href="register.html">Daftar</a>
+      </div>
+    </form>
+  </div>
+
+  <!-- DATA (must load BEFORE login script) -->
+  <script src="../js/data.js"></script>
+
+  <!-- LOGIN SCRIPT (modified to check localStorage AND window.dataPengguna) -->
+  <script>
+    (function(){
+      const STORAGE_KEY = 'sitta_users'; // registered users key
+      const form = document.getElementById('loginForm');
+      const emailEl = document.getElementById('loginEmail');
+      const passEl = document.getElementById('loginPass');
+      const msgEl = document.getElementById('loginMsg');
+
+      function readUsers(){
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+        catch(e){ return []; }
+      }
+
+      function setMsg(type, text){
+        msgEl.className = '';
+        void msgEl.offsetWidth; // reflow for class reset
+        if(type === 'error'){ msgEl.classList.add('error'); }
+        else if(type === 'warn'){ msgEl.classList.add('warn'); }
+        else if(type === 'success'){ msgEl.classList.add('success'); }
+        msgEl.textContent = text;
+      }
+
+      form.addEventListener('submit', function(e){
+        e.preventDefault();
+        msgEl.className = ''; msgEl.textContent = '';
+
+        const email = (emailEl.value || '').trim();
+        const pass = (passEl.value || '').trim();
+
+        if(!email || !pass){
+          setMsg('warn', 'Isi email dan password terlebih dahulu.');
+          return;
+        }
+
+        // 1. cek di localStorage dulu
+        const users = readUsers();
+        let user = users.find(u => u.email && u.email.toLowerCase() === email.toLowerCase());
+
+        // 2. kalau gak ketemu di localStorage, cek window.dataPengguna (data.js)
+        if(!user && window.dataPengguna && Array.isArray(window.dataPengguna)){
+          const found = window.dataPengguna.find(u => u.email && u.email.toLowerCase() === email.toLowerCase());
+          if(found){
+            // normalize object shape supaya sama dengan yang di localStorage
+            user = {
+              id: found.id || null,
+              email: found.email,
+              name: found.nama || '',
+              nim: found.nim || '',
+              password: found.password || ''
+            };
+            // NOTE: kita gak nulis balik ke localStorage biar data dummy tetap asli.
+          }
+        }
+
+        if(!user){
+          // akun gak ada di kedua sumber
+          setMsg('warn', 'Akun tidak tersedia, silakan daftar akun atau cek email Anda.');
+          return;
+        }
+
+        if(user.password !== pass){
+          // password salah
+          setMsg('error', 'Password salah. Periksa kembali (case sensitive).');
+          return;
+        }
+
+        // sukses login
+        setMsg('success', 'Login berhasil. Mengalihkan...');
+        // simpan session sederhana
+        localStorage.setItem('sitta_loggedin', JSON.stringify({
+          email: user.email,
+          nim: user.nim || '',
+          id: user.id || null,
+          name: user.name || user.nama || ''
+        }));
+
+        // redirect ke dashboard (ubah nama file sesuai kebutuhan)
+        setTimeout(()=> { window.location.href = 'dashboard.html'; }, 900);
+      });
+    })();
+  </script>
+</body>
+</html>

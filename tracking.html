@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tracking Pengiriman - SITTA</title>
+
+  <link rel="stylesheet" href="../style.css" />
+  <style>
+    .hero {
+      background: linear-gradient(90deg,#2563eb,#60a5fa);
+      color:#fff;
+      padding:20px 18px;
+      text-align:center;
+      position:sticky;
+      top:0;
+      z-index:80;
+    }
+    .btn-back {
+      position:absolute;
+      right:18px;
+      top:18px;
+      background:#ff6b6b;color:#fff;border:none;padding:8px 12px;border-radius:8px;
+      text-decoration:none;font-weight:700;
+      box-shadow:0 6px 18px rgba(0,0,0,0.12);
+      transition:all .15s ease;
+    }
+    .btn-back:hover { filter:brightness(0.9); transform:translateY(-1px); }
+
+    .container { max-width:1100px;margin:28px auto;padding:0 18px; }
+
+    .search-area {
+      display:flex;
+      gap:12px;
+      align-items:center;
+      margin-top:18px;
+      margin-bottom:12px;
+    }
+    .search-area input[type="text"]{
+      flex:1;padding:12px;border-radius:8px;border:1px solid #e5e7eb;
+    }
+    .search-area button {
+      background:var(--primary);color:#fff;padding:10px 14px;border-radius:8px;border:none;font-weight:700;cursor:pointer;
+    }
+
+    .grid {
+      display:grid;
+      grid-template-columns: 1fr 360px;
+      gap:18px;
+      margin-top:8px;
+    }
+
+    /* list DO */
+    .list {
+      background:#fff;padding:12px;border-radius:10px;box-shadow:0 10px 22px rgba(0,0,0,0.06);
+      max-height:520px; overflow:auto;
+    }
+    .do-item {
+      padding:12px;border-bottom:1px solid #f3f4f6; display:flex; justify-content:space-between; align-items:center;
+      cursor:pointer; transition:background 0.2s;
+    }
+    .do-item:hover { background:#f9fafb; }
+    .do-item:last-child{ border-bottom:none; }
+
+    .do-meta { font-weight:700; color:var(--text-dark); }
+    .do-sub { color:var(--text-light); font-size:13px; }
+
+    /* warna status */
+    .status {
+      font-weight:800; margin-top:6px;
+    }
+    .status.yellow { color:#ffd93f; } /* kuning */
+    .status.green { color:#30fb7b; }  /* hijau */
+    .status.gray { color:#6b7280; }   /* default */
+
+    /* panel detail */
+    .panel {
+      background:#fff;padding:16px;border-radius:10px;box-shadow:0 10px 22px rgba(0,0,0,0.06); min-height:220px;
+    }
+    .panel h3 { margin-top:0; margin-bottom:8px; }
+
+    .timeline { margin-top:12px; }
+    .timeline .step {
+      padding:10px 12px;border-radius:8px;margin-bottom:8px;border:1px solid #eef2ff;background:#fbfdff;
+    }
+    .timeline .time { font-weight:700; font-size:13px; color:var(--text-dark); }
+    .timeline .note { color:var(--text-light); margin-top:6px; }
+
+    /* animasi muncul status */
+    .fadeIn {
+      animation: fadeIn 0.5s ease both;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width:920px){
+      .grid { grid-template-columns: 1fr; }
+      .btn-back{ top:12px; right:12px; padding:6px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <h1>Tracking Pengiriman</h1>
+    <a href="dashboard.html" class="btn-back">← Kembali</a>
+  </header>
+
+  <main class="container">
+    <!-- quick search -->
+    <div class="search-area" role="search" aria-label="Cari nomor DO">
+      <input id="qInput" type="text" placeholder="Masukkan nomor DO (mis. 2023001234) atau nama penerima" />
+      <button id="btnSearch">Cari</button>
+      <button id="btnReset" style="background:#6b7280;color:#fff;padding:10px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer;">Reset</button>
+    </div>
+
+    <div class="grid">
+      <!-- left: daftar DO -->
+      <section class="list" aria-labelledby="listTitle">
+        <h2 id="listTitle" style="margin:0 0 8px 0;">Daftar DO Tersedia</h2>
+        <div id="doList"></div>
+      </section>
+
+      <!-- right: detail panel -->
+      <aside class="panel" aria-labelledby="detailTitle">
+        <h3 id="detailTitle">Detail Tracking</h3>
+        <div id="detailMain">
+          <div style="color:var(--text-light); margin-bottom:8px;">Pilih DO dari list atau ketik nomor lalu klik Cari.</div>
+          <div id="detailHeader"></div>
+          <div id="detailMeta" style="margin-top:10px;"></div>
+          <div id="timeline" class="timeline"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="../js/data.js"></script>
+  <script>
+    (function(){
+      // session check
+      try {
+        const s = JSON.parse(localStorage.getItem('sitta_loggedin') || 'null');
+        if(!s || !s.email){ window.location.href = 'index.html'; }
+      } catch(e){ window.location.href = 'index.html'; }
+
+      const doListEl = document.getElementById('doList');
+      const qInput = document.getElementById('qInput');
+      const btnSearch = document.getElementById('btnSearch');
+      const btnReset = document.getElementById('btnReset');
+      const detailHeader = document.getElementById('detailHeader');
+      const detailMeta = document.getElementById('detailMeta');
+      const timelineEl = document.getElementById('timeline');
+
+      const data = (window.dataTracking && typeof window.dataTracking === 'object') ? window.dataTracking : {};
+
+      function listItems(){
+        return Object.keys(data).map(k => {
+          const it = data[k];
+          return {
+            nomor: k,
+            nomorDO: it.nomorDO || k,
+            nama: it.nama || '',
+            status: it.status || '',
+            ekspedisi: it.ekspedisi || '',
+            tanggalKirim: it.tanggalKirim || '',
+            paket: it.paket || '',
+            total: it.total || '',
+            perjalanan: Array.isArray(it.perjalanan) ? it.perjalanan : []
+          };
+        }).sort((a,b)=> a.nomor.localeCompare(b.nomor));
+      }
+
+      function statusClass(status){
+        if(!status) return 'gray';
+        const s = status.toLowerCase();
+        if(s.includes('jalan')) return 'yellow';
+        if(s.includes('kirim') || s.includes('antar') || s.includes('selesai')) return 'green';
+        return 'gray';
+      }
+
+      function renderList(filter){
+        const arr = listItems();
+        doListEl.innerHTML = '';
+        const filtered = arr.filter(it => {
+          if(!filter) return true;
+          const f = filter.toLowerCase();
+          return (it.nomor.toLowerCase().includes(f) || (it.nama||'').toLowerCase().includes(f));
+        });
+        if(filtered.length === 0){
+          doListEl.innerHTML = '<div style="padding:14px;color:#6b7280">Tidak ada DO.</div>';
+          return;
+        }
+        filtered.forEach(it => {
+          const div = document.createElement('div');
+          div.className = 'do-item fadeIn';
+          div.innerHTML = `
+            <div>
+              <div class="do-meta">${it.nomorDO} — ${it.nama}</div>
+              <div class="do-sub">${it.ekspedisi} · ${it.paket} · ${it.tanggalKirim}</div>
+            </div>
+            <div class="status ${statusClass(it.status)}">${it.status}</div>
+          `;
+          div.addEventListener('click', ()=> showDetail(it.nomor));
+          doListEl.appendChild(div);
+        });
+      }
+
+      function showDetail(key){
+        const it = data[key];
+        if(!it){
+          detailHeader.innerHTML = '<div style="color:#9f1239;font-weight:700">Nomor DO tidak ditemukan.</div>';
+          detailMeta.innerHTML = '';
+          timelineEl.innerHTML = '';
+          return;
+        }
+
+        const stClass = statusClass(it.status);
+        detailHeader.innerHTML = `
+          <div style="font-weight:800">${it.nomorDO || key} — ${it.nama || '-'}</div>
+          <div class="status ${stClass}">${it.status || '-'}</div>
+        `;
+        detailMeta.innerHTML = `
+          <div><strong>Ekspedisi:</strong> ${it.ekspedisi || '-'}</div>
+          <div><strong>Tanggal Kirim:</strong> ${it.tanggalKirim || '-'}</div>
+          <div><strong>Paket:</strong> ${it.paket || '-'}</div>
+          <div><strong>Total:</strong> ${it.total || '-'}</div>
+        `;
+
+        const perjalanan = Array.isArray(it.perjalanan) ? it.perjalanan.slice().reverse() : [];
+        timelineEl.innerHTML = '';
+        if(perjalanan.length === 0){
+          timelineEl.innerHTML = '<div style="color:#6b7280">Belum ada update perjalanan.</div>';
+        } else {
+          perjalanan.forEach(step => {
+            const stepEl = document.createElement('div');
+            stepEl.className = 'step fadeIn';
+            stepEl.innerHTML = `
+              <div class="time">${step.waktu || ''}</div>
+              <div class="note">${step.keterangan || ''}</div>
+            `;
+            timelineEl.appendChild(stepEl);
+          });
+        }
+      }
+
+      btnSearch.addEventListener('click', function(){
+        const q = qInput.value.trim();
+        if(!q){ renderList(); return; }
+        if(data[q]){ showDetail(q); return; }
+        renderList(q);
+      });
+
+      qInput.addEventListener('keydown', (e)=> {
+        if(e.key === 'Enter'){ e.preventDefault(); btnSearch.click(); }
+      });
+
+      btnReset.addEventListener('click', function(){
+        qInput.value = '';
+        renderList();
+        detailHeader.innerHTML = '';
+        detailMeta.innerHTML = '';
+        timelineEl.innerHTML = '';
+      });
+
+      renderList();
+      const keys = Object.keys(data);
+      if(keys.length>0) showDetail(keys[0]);
+    })();
+  </script>
+</body>
+</html>
